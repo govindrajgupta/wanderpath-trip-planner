@@ -9,7 +9,7 @@ const PlaceAutocomplete = ({ value, onChange, placeholder = "Enter your destinat
   const debounceRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Free Nominatim API (OpenStreetMap)
+  // Free Nominatim API (OpenStreetMap) with CORS proxy
   const searchPlaces = async (searchQuery) => {
     if (!searchQuery || searchQuery.length < 3) {
       setSuggestions([]);
@@ -18,20 +18,22 @@ const PlaceAutocomplete = ({ value, onChange, placeholder = "Enter your destinat
 
     setLoading(true);
     try {
+      // Using photon.komoot.io which is a free geocoding API based on OpenStreetMap
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=5&addressdetails=1`
+        `https://photon.komoot.io/api/?q=${encodeURIComponent(searchQuery)}&limit=5`
       );
       const data = await response.json();
       
-      const formattedSuggestions = data.map(item => ({
-        label: item.display_name,
+      const formattedSuggestions = data.features?.map(item => ({
+        label: item.properties.name + (item.properties.city ? `, ${item.properties.city}` : '') + 
+               (item.properties.country ? `, ${item.properties.country}` : ''),
         value: {
-          description: item.display_name,
-          place_id: item.place_id,
-          lat: item.lat,
-          lon: item.lon
+          description: item.properties.name,
+          place_id: item.properties.osm_id,
+          lat: item.geometry.coordinates[1],
+          lon: item.geometry.coordinates[0]
         }
-      }));
+      })) || [];
       
       setSuggestions(formattedSuggestions);
     } catch (error) {

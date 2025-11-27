@@ -1,82 +1,27 @@
-import { GetPlaceDetails, PHOTO_REF_URL } from '@/service/globalAPI';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
 
 function HotelCardItem({ hotel }) {
-  const [photoUrl, setPhotoUrl] = useState(
-    hotel?.imageURL || '/hotel_placeholder.jpg'
-  );
-  const [isLoadingPhoto, setIsLoadingPhoto] = useState(false);
-
-  const fetchFromPlacesAPI = useCallback(async () => {
-    try {
-      const data = {
-        textQuery: `${hotel?.hotelName} ${hotel?.address || ''}`.trim(),
-        maxResultCount: 1,
-      };
-
-      const result = await GetPlaceDetails(data);
-
-      if (result?.data?.places?.[0]?.photos?.length > 0) {
-        const photos = result.data.places[0].photos;
-        // Try to get a good photo (prefer index 1 if available, otherwise 0)
-        const photoIndex = photos.length > 1 ? 1 : 0;
-        const PhotoUrl = PHOTO_REF_URL.replace(
-          '{NAME}',
-          photos[photoIndex].name
-        );
-        setPhotoUrl(PhotoUrl);
-      } else {
-        // Keep the placeholder if no photos found
-        setPhotoUrl('/hotel_placeholder.jpg');
-      }
-    } catch (error) {
-      console.error('Error fetching hotel details:', error);
-      setPhotoUrl('/hotel_placeholder.jpg');
-    } finally {
-      setIsLoadingPhoto(false);
-    }
-  }, [hotel?.hotelName, hotel?.address]);
-
-  const GetPlacePhoto = useCallback(async () => {
-    if (!hotel?.hotelName) return;
-
-    try {
-      setIsLoadingPhoto(true);
-
-      // First try to use the AI-provided image URL if it looks valid
-      if (
-        hotel?.imageURL &&
-        hotel.imageURL !==
-          'https://via.placeholder.com/400x300?text=Image+Not+Available' &&
-        !hotel.imageURL.includes('example.com') &&
-        hotel.imageURL.startsWith('http')
-      ) {
-        // Test if the AI-provided URL works
-        const img = new Image();
-        img.onload = () => {
-          setPhotoUrl(hotel.imageURL);
-          setIsLoadingPhoto(false);
-        };
-        img.onerror = () => {
-          // If AI URL fails, try Google Places API
-          fetchFromPlacesAPI();
-        };
-        img.src = hotel.imageURL;
-      } else {
-        // If no valid AI URL, go directly to Places API
-        fetchFromPlacesAPI();
-      }
-    } catch (error) {
-      console.error('Error loading hotel photo:', error);
-      setIsLoadingPhoto(false);
-    }
-  }, [hotel?.imageURL, hotel?.hotelName, fetchFromPlacesAPI]);
+  const [photoUrl, setPhotoUrl] = useState('/hotel_placeholder.jpg');
+  const [isLoadingPhoto, setIsLoadingPhoto] = useState(true);
 
   useEffect(() => {
-    GetPlacePhoto();
-  }, [GetPlacePhoto]);
+    if (!hotel?.hotelName) return;
+
+    // Use AI-provided image URL if it looks valid
+    if (
+      hotel?.imageURL &&
+      hotel.imageURL !== 'https://via.placeholder.com/400x300?text=Image+Not+Available' &&
+      !hotel.imageURL.includes('example.com') &&
+      hotel.imageURL.startsWith('http')
+    ) {
+      setPhotoUrl(hotel.imageURL);
+    } else {
+      setPhotoUrl('/hotel_placeholder.jpg');
+    }
+    setIsLoadingPhoto(false);
+  }, [hotel?.imageURL, hotel?.hotelName]);
 
   // Memoize Google Maps URL to prevent unnecessary recalculations
   const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(

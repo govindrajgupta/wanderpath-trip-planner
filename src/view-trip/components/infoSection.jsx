@@ -1,6 +1,11 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
-import { GetPlaceDetails, PHOTO_REF_URL } from '@/service/globalAPI';
+
+// Free image API for location photos
+const getLocationImageUrl = (location) => {
+  // Use Unsplash Source API (free) for location images
+  return `https://source.unsplash.com/800x400/?${encodeURIComponent(location)},travel,landmark`;
+};
 
 function InfoSection({ trip }) {
   const [photoUrl, setPhotoUrl] = useState('/trip_placeholder.jpeg');
@@ -9,46 +14,19 @@ function InfoSection({ trip }) {
   // Handle both array and object trips
   const tripData = Array.isArray(trip) ? trip[0] : trip;
 
-  const GetPlacePhoto = useCallback(async () => {
+  useEffect(() => {
     if (!tripData) return;
 
-    try {
-      setIsLoading(true);
+    const locationQuery =
+      tripData?.userPreference?.location?.label ||
+      tripData?.tripData?.travelPlan?.location;
 
-      const locationQuery =
-        tripData?.userPreference?.location?.label ||
-        tripData?.tripData?.travelPlan?.location;
-
-      if (locationQuery) {
-        const data = {
-          textQuery: locationQuery,
-          languageCode: 'en',
-          maxResultCount: 1,
-        };
-
-        const response = await GetPlaceDetails(data);
-
-        if (response?.data?.places?.[0]?.photos?.[0]) {
-          const PhotoUrl = PHOTO_REF_URL.replace(
-            '{NAME}',
-            response.data.places[0].photos[0].name
-          );
-          setPhotoUrl(PhotoUrl);
-        } else {
-          console.warn('No photos found in API response');
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching place details:', error);
-      // Keep the default placeholder image
-    } finally {
-      setIsLoading(false);
+    if (locationQuery) {
+      // Use Unsplash for free location images
+      setPhotoUrl(getLocationImageUrl(locationQuery));
     }
+    setIsLoading(false);
   }, [tripData]);
-
-  useEffect(() => {
-    GetPlacePhoto();
-  }, [GetPlacePhoto]);
 
   if (!tripData) {
     return (

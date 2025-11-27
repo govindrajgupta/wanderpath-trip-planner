@@ -184,21 +184,11 @@ function CreateTrip() {
         <div>
           <h2 className='sm:text-xl text-base my-3 font-medium'>What is your Destination?</h2>
 
-          {/* Free alternative using OpenStreetMap Nominatim API */}
           <PlaceAutocomplete
             value={place}
             onChange={(v) => { setPlace(v); handleInputChange('location', v) }}
             placeholder="Enter your destination (e.g., Tokyo, Japan)"
           />
-          
-          {/* Uncomment below when Google Places billing is enabled */}
-          {/* <GooglePlacesAutocomplete
-            apiKey={import.meta.env.VITE_GOOGLE_PLACE_API_KEY}
-            selectProps={{
-              place,
-              onChange: (v) => { setPlace(v); handleInputChange('location', v) }
-            }} className='w-full text-sm sm:text-base'
-          /> */}
         </div>
 
         <div>
